@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1024">
+<meta name="robots" content="noindex">
+<title>Night Drive</title>
+<meta name="description" content="Ride along, see what's playing in the car, and add a song.">
+<link rel="preload" href="fonts/latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://icy-dust-0e5d.aarssh7.workers.dev" crossorigin>
+<style>
+@font-face{font-family:Alexandria; src:url(fonts/latin.woff2) format('woff2'); font-weight:100 900; font-display:swap; unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:Alexandria; src:url(fonts/arabic.woff2) format('woff2'); font-weight:100 900; font-display:swap; unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC;}
+:root{--ink:#0d1426; --ink-2:#18213a; --ink-3:#243050; --acc:#f2c08c; --paper:#f6f3ec; --dim:rgba(246,243,236,.68); --line:rgba(246,243,236,.13); --sky-a:#0a1024; --sky-b:#2a2f5c; --sky-c:#a8604a; --t:env(safe-area-inset-top,0px); --r:env(safe-area-inset-right,0px); --b:env(safe-area-inset-bottom,0px); --l:env(safe-area-inset-left,0px); --e:20px; color-scheme:dark;}
+*{box-sizing:border-box;} [hidden]{display:none !important;}
+html,body{height:100%; margin:0;}
+body{overflow:hidden; background:linear-gradient(180deg,var(--sky-a) 0%,var(--sky-b) 34%,var(--sky-c) 52%,#1a1411 53%,#0c0908 100%); color:var(--paper); font:400 15px/1.45 Alexandria,system-ui,sans-serif; -webkit-font-smoothing:antialiased;}
+button,input{font:inherit; color:inherit;} button{cursor:pointer; border:0; background:none; padding:0; text-align:start; touch-action:manipulation; -webkit-tap-highlight-color:transparent;}
+:focus-visible{outline:2px solid var(--acc); outline-offset:3px;}
+h2,h3,p,ol{margin:0; padding:0;}
+.ic{width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
+.sr{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;}
+#scene{position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; opacity:0; transition:opacity 1.4s ease;} .ready #scene{opacity:1;}
+
+.top{position:fixed; z-index:4; inset:0 0 auto; display:flex; align-items:center; justify-content:space-between; padding:calc(14px + var(--t)) calc(var(--e) + var(--r)) 0 calc(var(--e) + var(--l)); pointer-events:none; transition:opacity .3s;}
+.top::before{content:''; position:absolute; z-index:-1; inset:0 0 auto; height:120px; background:linear-gradient(var(--sky-a),transparent); opacity:.55;}
+.where{font-size:14px; font-weight:500; text-shadow:0 1px 12px rgba(0,0,0,.45);} .where b{display:block; font-size:17px; font-weight:700; letter-spacing:-.01em;} .where span + span::before{content:', ';}
+.round{display:grid; place-items:center; width:44px; height:44px; border-radius:50%; background:color-mix(in srgb,var(--ink) 78%,transparent); pointer-events:auto;} .round:hover{background:var(--ink-3);}
+.menu{position:fixed; z-index:12; top:calc(66px + var(--t)); right:calc(var(--e) + var(--r)); width:270px; padding:8px; border-radius:18px; background:var(--ink); box-shadow:0 0 0 1px var(--line),0 20px 60px rgba(0,0,0,.45);}
+.menu a{display:block; padding:12px; border-radius:11px; color:inherit; font-weight:500; text-decoration:none;} .menu a:hover{background:var(--ink-2);} .menu p{padding:10px 12px 12px; color:var(--dim); font-size:14px;}
+
+#tags{position:fixed; inset:0; z-index:2; pointer-events:none; overflow:hidden;}
+.tag{position:absolute; top:0; left:0; padding:3px 10px; border-radius:12px; background:color-mix(in srgb,var(--ink) 74%,transparent); font-size:12.5px; font-weight:600; white-space:nowrap; will-change:transform;}
+.flare{position:fixed; z-index:3; left:50%; top:16%; width:min(80vw,460px); text-align:center; transform:translate(-50%,14px); opacity:0; transition:opacity .5s,transform .7s cubic-bezier(.2,.8,.2,1); pointer-events:none; text-shadow:0 2px 24px rgba(0,0,0,.55);} .flare.on{opacity:1; transform:translate(-50%,0);} .flare b{display:block; font-size:15px; font-weight:500;} .flare span{font-size:22px; font-weight:700; line-height:1.25;}
+
+.dock{position:fixed; z-index:4; left:50%; bottom:calc(20px + var(--b)); width:min(700px,calc(100% - 2*var(--e))); transform:translateX(-50%); transition:opacity .25s,transform .4s,visibility 0s;}
+.open .dock{opacity:0; visibility:hidden; transform:translate(-50%,20px); transition:opacity .25s,transform .4s,visibility 0s .4s;} .open .top{opacity:0;} .open .top *{pointer-events:none;}
+.intro{max-width:32ch; margin:0 auto 14px; text-align:center; font-size:15px; font-weight:500; text-shadow:0 1px 14px rgba(0,0,0,.75),0 0 3px rgba(0,0,0,.5); transition:opacity .8s;} .intro.off{opacity:0;}
+.bar{display:flex; align-items:center; gap:8px; padding:9px; border-radius:22px; background:color-mix(in srgb,var(--ink) 93%,transparent); box-shadow:0 0 0 1px var(--line),0 18px 50px rgba(0,0,0,.4); transition:background 1.6s;}
+.now{flex:1; min-width:0; display:grid; grid-template-columns:54px minmax(0,1fr); align-items:center; gap:13px; border-radius:14px;}
+.art{display:block; background:var(--ink-3) center/cover no-repeat;} .now .art{width:54px; height:54px; border-radius:13px;}
+.now b,.now small,.txt b,.txt small,.pick b,.pick small{display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; text-align:left;} .now b{font-size:15.5px; font-weight:600; line-height:1.35;} small{font-size:13.5px; color:var(--dim);}
+.track{display:block; height:3px; margin-top:7px; border-radius:2px; background:var(--ink-3); overflow:hidden;} .track i{display:block; height:100%; background:var(--acc); transform:scaleX(0); transform-origin:left; transition:background 1.6s;}
+.acts{display:flex; gap:8px;}
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:50px; padding:0 20px; border-radius:14px; background:var(--ink-3); font-weight:600; white-space:nowrap; transition:background .15s;} .btn:hover{background:color-mix(in srgb,var(--ink-3) 82%,#fff);} .btn.go{background:var(--paper); color:#14161c;} .btn.go:hover{background:#fff;} .btn:disabled{opacity:.5;}
+.dot{width:12px; height:12px; border-radius:50%; box-shadow:0 0 0 2px rgba(255,255,255,.5);}
+
+.shade{position:fixed; inset:0; z-index:8; background:rgba(0,0,0,.28); opacity:0; visibility:hidden; transition:opacity .3s,visibility 0s .3s;} .open .shade{opacity:1; visibility:visible; transition:opacity .3s;}
+.panel{position:fixed; z-index:9; top:calc(14px + var(--t)); right:calc(14px + var(--r)); bottom:calc(14px + var(--b)); width:min(410px,calc(100% - 28px)); display:flex; flex-direction:column; border-radius:28px; background:var(--ink); box-shadow:0 0 0 1px var(--line),0 24px 80px rgba(0,0,0,.5); overflow:hidden; visibility:hidden; transform:translateX(calc(100% + 40px)); transition:transform .45s cubic-bezier(.3,.9,.3,1),visibility 0s .45s;} .open .panel{visibility:visible; transform:none; transition:transform .5s cubic-bezier(.2,.9,.25,1);}
+.panel > .round{position:absolute; z-index:3; top:14px; right:14px; background:var(--ink-3);}
+.sec{flex:1; min-height:0; display:flex; flex-direction:column; gap:20px; padding:0 24px 24px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none;} .sec > *{flex:none;}
+.sec h2{position:sticky; top:0; z-index:2; margin:0 -24px -8px; padding:0 74px 0 24px; background:var(--ink); font-size:20px; font-weight:700; letter-spacing:-.01em; line-height:72px;} .sec h3{font-size:15px; font-weight:700; margin-bottom:-8px;}
+.quiet{color:var(--dim);}
+.head{display:flex; align-items:center; gap:18px;} .head .art{flex:none; width:120px; height:120px; border-radius:18px;} .head div{min-width:0;} .head b{display:block; font-size:23px; font-weight:700; line-height:1.2; letter-spacing:-.015em; overflow-wrap:anywhere;} .head small{display:block; margin-top:6px; font-size:15px;}
+.times{display:flex; justify-content:space-between; margin-top:8px; font-size:13px; color:var(--dim); font-variant-numeric:tabular-nums;}
+.lyrics{position:relative; height:270px; overflow:hidden; -webkit-mask:linear-gradient(transparent,#000 22%,#000 78%,transparent); mask:linear-gradient(transparent,#000 22%,#000 78%,transparent);} .lyrics .pad{display:block; height:115px;} .lyrics p{font-size:18px; font-weight:600; line-height:1.4; padding:6px 0; color:var(--dim); transition:color .3s,opacity .3s;} .lyrics .past{opacity:.45;} .lyrics .on{color:var(--paper);} .lyrics .quiet{padding-top:115px; font-size:15px; font-weight:400;}
+ol{list-style:none; margin:0 -10px;} ol .quiet{padding:0 10px;}
+.song{display:grid; grid-template-columns:50px minmax(0,1fr) auto; align-items:center; gap:13px; width:100%; padding:8px 10px; border-radius:14px;} button.song:hover{background:var(--ink-2);} .song .art{width:50px; height:50px; border-radius:11px;} .txt b{font-weight:600;} .by{max-width:110px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:13px; color:var(--acc);}
+.add{padding:7px 15px; border-radius:17px; background:var(--ink-3); font-size:14px; font-weight:600;} #res{margin:-6px -10px 0;} #res .quiet{padding:4px 10px;}
+.field{display:flex; align-items:center; gap:11px; height:54px; padding:0 16px; border-radius:15px; background:var(--ink-2); color:var(--dim); cursor:text;} .field:focus-within{box-shadow:inset 0 0 0 2px var(--acc);} .field input{flex:1; min-width:0; height:100%; border:0; background:none; color:var(--paper); font-size:16px; outline:0;} .field input::placeholder{color:var(--dim); opacity:1;}
+form{display:flex; flex-direction:column; gap:14px;} #typed{display:none;} .manual #typed{display:flex;} .err{color:#ffb3a3; font-size:14px;} .err:empty{display:none;}
+.row{display:flex; gap:13px; margin:14px -24px 0; padding:0 24px; overflow-x:auto; scroll-padding:0 24px; scroll-snap-type:x proximity; scrollbar-width:none;} .pick{flex:0 0 118px; width:118px; scroll-snap-align:start;} .pick .art{width:118px; height:118px; margin-bottom:9px; border-radius:16px;} .pick b{font-size:14px; font-weight:600;} .pick small{font-size:13px;} .pick:disabled{opacity:.5;} .searching #picks{display:none;}
+#colors{display:grid; grid-template-columns:repeat(4,1fr); gap:10px;} .sw{position:relative; display:block; cursor:pointer;} .sw input{position:absolute; opacity:0; inset:0; width:100%; height:100%; cursor:pointer;} .sw span{display:block; height:54px; border-radius:15px; box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);} .sw input:checked + span{box-shadow:0 0 0 3px var(--ink),0 0 0 5px var(--paper);} .sw input:focus-visible + span{box-shadow:0 0 0 3px var(--ink),0 0 0 6px var(--acc);}
+.toast{position:fixed; z-index:20; left:50%; top:calc(18px + var(--t)); width:max-content; max-width:min(90vw,420px); padding:14px 20px; border-radius:16px; background:var(--paper); color:#14161c; font-weight:600; transform:translate(-50%,-20px); opacity:0; visibility:hidden; transition:opacity .25s,transform .3s,visibility 0s .3s;} .toast.on{opacity:1; visibility:visible; transform:translate(-50%,0); transition:opacity .25s,transform .3s;} .toast.bad{background:#ffd9cf;}
+@media (max-width:760px){ :root{--e:12px;} .top{padding-left:calc(18px + var(--l)); padding-right:calc(14px + var(--r));} .menu{right:14px;} .dock{bottom:calc(12px + var(--b));} .bar{flex-direction:column; align-items:stretch; gap:10px; border-radius:26px; padding:10px;} .now{flex:none;} .acts .btn{flex:1; padding:0 12px;}
+  .panel{top:auto; left:0; right:0; bottom:0; width:100%; height:88%; border-radius:28px 28px 0 0; transform:translateY(104%); padding-bottom:var(--b);} .panel:has([data-sec=join]:not([hidden])){height:auto; max-height:92%;} .sec{padding:0 18px 22px;} .sec h2{margin:0 -18px -8px; padding-left:18px; line-height:68px;} .panel > .round{top:12px; right:12px;} .row{margin:14px -18px 0; padding:0 18px;} .head .art{width:104px; height:104px;} .head b{font-size:21px;} }
+@media (max-height:520px){ .intro{display:none;} .dock{bottom:calc(10px + var(--b));} .lyrics{height:150px;} .lyrics .pad{height:55px;} }
+@media (prefers-reduced-motion:reduce){ *,*::before,*::after{transition-duration:.01ms !important;} }
+</style>
+</head>
+<body class="paused">
+<canvas id="scene" role="img" aria-label="A 4x4 driving through the desert at night, seen from behind, with the lyrics of the current song in the sky"></canvas>
+<div id="tags" aria-hidden="true"></div>
+<div class="flare" id="flare" role="status"></div>
+<header class="top">
+  <div class="where"><b>Night Drive</b><span id="temp" hidden></span><span id="here" hidden></span></div>
+  <button class="round" id="more" type="button" aria-label="More" aria-expanded="false" aria-controls="menu"><svg class="ic" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></g></svg></button>
+</header>
+<div class="menu" id="menu" hidden><p id="stars" hidden></p><a href="../">Visit the penthouse</a><a href="../classic.html">Simple version</a></div>
+<div class="dock">
+  <p class="intro" id="intro">You're riding behind my car. This is what's on right now.</p>
+  <div class="bar">
+    <button class="now" type="button" data-open="now" aria-label="Now playing and lyrics"><span class="art js-art"></span><span style="min-width:0"><b class="js-song" id="song0" dir="auto"></b><small class="js-artist" dir="auto"></small><span class="track"><i class="js-bar"></i></span></span></button>
+    <div class="acts"><button class="btn go" type="button" data-open="add"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add a song</button><button class="btn" type="button" data-open="join"><i class="dot" id="dot" hidden></i><span id="joinT">Join the convoy</span></button></div>
+  </div>
+</div>
+<div class="shade" id="shade"></div>
+<aside class="panel" role="dialog" aria-label="Details">
+  <button class="round" id="close" type="button" aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <section class="sec" data-sec="now" hidden><h2>Now playing</h2><div class="head"><span class="art js-art"></span><div><b class="js-song" dir="auto"></b><small class="js-artist" dir="auto"></small></div></div><div><span class="track" style="margin:0"><i class="js-bar"></i></span><div class="times"><span id="pos">0:00</span><span id="dur">0:00</span></div></div><div class="lyrics" id="lyrics"></div><h3>Up next</h3><ol class="js-next"></ol></section>
+  <section class="sec" data-sec="add" hidden><h2>Add a song</h2><form id="form"><label class="field"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="M20 20l-4.200-4.200"/></svg><span class="sr">Song or artist</span><input id="q" type="text" dir="auto" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Search a song or artist"></label><button class="btn go" id="typed" type="submit">Add it as typed</button></form><div id="res"></div><div id="picks" hidden><h3>Quick picks</h3><div class="row" id="row"></div></div><h3>Up next</h3><ol class="js-next"></ol></section>
+  <section class="sec" data-sec="join" hidden><h2>Join the convoy</h2><p class="quiet">Pick a color and drive with me. Everyone who's here now sees your car.</p><form id="joinF"><label class="field"><span>Name</span><input id="name" type="text" dir="auto" maxlength="16" autocomplete="off" placeholder="Optional"></label><div class="err" id="nameE" role="alert"></div><div id="colors" role="radiogroup" aria-label="Car color"></div><button class="btn go" id="go" type="submit">Join the convoy</button><button class="btn" id="leave" type="button" hidden>Leave the convoy</button></form></section>
+</aside>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
