@@ -1,0 +1,27 @@
+# Visits the Supabase database every two days so the free project isn't paused for inactivity.
+# The key below is the public one that the website already uses.
+name: Keep Supabase awake
+on:
+  schedule:
+    - cron: '23 4 */2 * *'
+  workflow_dispatch:
+permissions:
+  actions: write
+jobs:
+  visit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read one row from the song queue
+        run: |
+          curl --fail --silent --show-error --retry 4 --retry-delay 20 --retry-all-errors --max-time 30 \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
+            "https://zfdatkpwjsyuhsvtgpwr.supabase.co/rest/v1/queue?select=created_at&limit=1" > /dev/null
+          echo "Supabase answered."
+        env:
+          KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpmZGF0a3B3anN5dWhzdnRncHdyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkxNTMyMTMsImV4cCI6MjEwNDcyOTIxM30.5C3DVIEU5tyOK9RiX5CQVG7EQ3ntYumZ4V7MQn6Zx84
+      - name: Keep this schedule switched on
+        if: always()
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/keep-supabase-awake.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
